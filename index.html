@@ -1,9 +1,2661 @@
-GitHub → Repository → Add file → Create new file 
-         ↓
-Scrie: index.html
-         ↓
-Paste codul HTML
-         ↓
-Scroll jos → Commit changes
-         ↓
-Repetă pentru style.css
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Caiet de poezii</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #12141c;
+    --surface: #1a1d29;
+    --surface-hover: #2125334;
+    --ink: #e9e6df;
+    --ink-dim: #8b8e9e;
+    --gold: #c8a465;
+    --line: rgba(233,230,223,0.09);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Cormorant Garamond', serif;
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.01ms !important; transition-duration:0.01ms !important;}
+  }
+
+  /* ---------- Header ---------- */
+  header{
+    padding: 5rem 6vw 3rem;
+    border-bottom:1px solid var(--line);
+    position:relative;
+  }
+  .eyebrow{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:0.72rem;
+    letter-spacing:0.28em;
+    text-transform:uppercase;
+    color:var(--gold);
+    margin-bottom:1.1rem;
+    display:block;
+  }
+  h1{
+    font-family:'Fraunces', serif;
+    font-style:italic;
+    font-weight:500;
+    font-size:clamp(2.4rem, 6vw, 4.4rem);
+    line-height:1.05;
+    color:var(--ink);
+    max-width:14ch;
+  }
+  header p{
+    margin-top:1.4rem;
+    max-width:46ch;
+    color:var(--ink-dim);
+    font-size:1.15rem;
+    line-height:1.6;
+  }
+
+  /* ---------- Layout ---------- */
+  main{
+    display:grid;
+    grid-template-columns: 1fr;
+    padding: 0 6vw 6rem;
+  }
+  .index{
+    margin-top:3rem;
+    display:flex;
+    flex-direction:column;
+  }
+  .poem-row{
+    display:grid;
+    grid-template-columns: 28px 1fr auto;
+    align-items:center;
+    gap:1.4rem;
+    padding:1.5rem 0.5rem;
+    border-bottom:1px solid var(--line);
+    cursor:pointer;
+    transition: padding-left 0.35s ease, background 0.35s ease;
+  }
+  .poem-row:hover{
+    padding-left:1rem;
+    background: linear-gradient(90deg, rgba(200,164,101,0.06), transparent);
+  }
+  /* breath meter: bar height encodes verse count - a literal rhythm indicator */
+  .breath{
+    width:3px;
+    border-radius:2px;
+    background:var(--gold);
+    opacity:0.55;
+    justify-self:center;
+  }
+  .poem-row:hover .breath{ opacity:1; }
+  .row-main .titlu{
+    font-family:'Fraunces', serif;
+    font-size:1.5rem;
+    font-weight:500;
+    color:var(--ink);
+  }
+  .row-main .meta{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:0.75rem;
+    letter-spacing:0.06em;
+    color:var(--ink-dim);
+    margin-top:0.3rem;
+    text-transform:uppercase;
+  }
+  .row-tag{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:0.72rem;
+    color: var(--gold);
+    border:1px solid rgba(200,164,101,0.35);
+    padding:0.3rem 0.7rem;
+    border-radius:999px;
+    white-space:nowrap;
+  }
+
+  /* ---------- Filter ---------- */
+  .filters{
+    display:flex;
+    gap:0.6rem;
+    flex-wrap:wrap;
+    margin-top:2.2rem;
+  }
+  .filter-btn{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:0.75rem;
+    letter-spacing:0.05em;
+    text-transform:uppercase;
+    background:none;
+    border:1px solid var(--line);
+    color:var(--ink-dim);
+    padding:0.5rem 1rem;
+    border-radius:999px;
+    cursor:pointer;
+    transition: all 0.25s ease;
+  }
+  .filter-btn.active, .filter-btn:hover{
+    color:var(--bg);
+    background:var(--gold);
+    border-color:var(--gold);
+  }
+
+  /* ---------- Reading overlay ---------- */
+  .overlay{
+    position:fixed; inset:0;
+    background:rgba(10,11,16,0.88);
+    backdrop-filter: blur(6px);
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding:6vh 6vw;
+    overflow-y:auto;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity 0.4s ease;
+    z-index:50;
+  }
+  .overlay.open{ opacity:1; pointer-events:all; }
+  .sheet{
+    background:var(--surface);
+    max-width:640px;
+    width:100%;
+    padding: 3.5rem clamp(1.5rem, 5vw, 4rem);
+    border-radius:6px;
+    border:1px solid var(--line);
+    transform:translateY(24px);
+    transition:transform 0.45s cubic-bezier(.2,.8,.2,1);
+    position:relative;
+  }
+  .overlay.open .sheet{ transform:translateY(0); }
+  .close-btn{
+    position:absolute;
+    top:1.4rem; right:1.4rem;
+    background:none;
+    border:none;
+    color:var(--ink-dim);
+    font-size:1.6rem;
+    cursor:pointer;
+    line-height:1;
+    font-family:'Space Grotesk', sans-serif;
+  }
+  .close-btn:hover{ color:var(--gold); }
+  .sheet .eyebrow{ margin-bottom:0.8rem; }
+  .sheet h2{
+    font-family:'Fraunces', serif;
+    font-style:italic;
+    font-weight:500;
+    font-size:2.1rem;
+    margin-bottom:1.8rem;
+    color:var(--ink);
+  }
+  .poem-text{
+    white-space:pre-line;
+    font-size:1.28rem;
+    line-height:1.9;
+    color:var(--ink);
+  }
+
+  footer{
+    text-align:center;
+    padding:2.5rem 1rem 3rem;
+    font-family:'Space Grotesk', sans-serif;
+    font-size:0.75rem;
+    letter-spacing:0.08em;
+    color:var(--ink-dim);
+    text-transform:uppercase;
+  }
+
+  a:focus-visible, button:focus-visible{
+    outline:2px solid var(--gold);
+    outline-offset:3px;
+  }
+
+  @media(min-width:720px){
+    .poem-row{ grid-template-columns: 32px 1fr auto; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="eyebrow">Caiet personal</span>
+  <h1>Poezii</h1>
+  <p>O colecție de versuri de rugăciune, credință și vindecare. Fiecare rând din bara aurie arată lungimea poeziei — o respirație vizuală înainte de a o citi.</p>
+
+  <div class="filters" id="filters"></div>
+</header>
+
+<main>
+  <div class="index" id="index"></div>
+</main>
+
+<footer>Caiet de poezii · scris și păstrat aici</footer>
+
+<div class="overlay" id="overlay">
+  <div class="sheet">
+    <button class="close-btn" id="closeBtn" aria-label="Închide">×</button>
+    <span class="eyebrow" id="sheetTag"></span>
+    <h2 id="sheetTitle"></h2>
+    <div class="poem-text" id="sheetText"></div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   Adaugă poeziile tale aici. Fiecare obiect = o poezie:
+   titlu, categorie (folosită și ca filtru), text (foloseşte \n pentru rânduri noi)
+   ============================================================ */
+const poezii = [
+  {
+    titlu: `Vis de așteptător`,
+    categorie: `seară`,
+    text: `Se - arată- atâta liniștire
+Justificat - a fi credința
+Când pasiunea de slujire
+Pentru Isus și- a Lui venire
+Se pierde ades în neputință.
+Dragostea aceea de altă dată
+Pentru Isus, pentru lucrare
+Și bucuria ne- ntinată
+De-apostoli cuvios păstrată
+Nu mai e azi la căutare.
+Trăim ajunul revenirii,
+Așteptătorii așteptați
+S- aprindă iar focul iubirii,
+Să- ncingă cântul mântuirii,
+In albe haine îmbrăcați.
+Suntem într- un apus de soare
+Pământul nostru a- mbătrânit
+Să dăm speranței, iar valoare.
+Să înflorim de consacrare
+Deplin încă, n-am reușit.
+În taina rugii simt chemarea
+A Duhului duios apel.
+Și- aș vrea ca viața și lucrarea
+Purtarea mea, toată umblarea
+Să fie- n acest timp altfel.
+Un vis frumos mă prinde seara
+Până ce somnul m- a cuprins,
+Și - n suflet vine primăvara
+Când nu știam ce e povara
+Și n- acceptam să fiu invins.
+Adorm cu dor de - nviorare,
+Și parcă cerul s- a deschis
+Și- n Duh trăiesc Marea strigare,
+În slava ei nepieritoare
+Mă scol în zori: ah , a fost vis.
+\\...\\...\\...\\...\\...\\...\\...\\...\\...\\...\\...\\...\\...\\...\\.....
+Ce minunat, ce- nflăcărare
+Va pune El prin Duhul Lui.
+Biserica va sta- n picioare
+Satan nu poate s- o doboare
+Mai scump, nimic pe lume nu- i.
+Deschide- mi ochii cu- ndurare
+Spre viitorul luminos
+Biserica, azi luptătoare
+Va fi curând biruitoare
+Pentru onoarea lui Hristos.
+Descoperă închinătorii
+Cei șapte mii ne -ntinați,
+Cei pregătiți pentru victorii,
+Căliți pentru eterne glorii
+Sub steagul crucii înrolați.
+Ajută Tu, Te rog, Părinte
+Ca printre ei să fiu și eu,
+Sfințit în fapte și- n cuvinte
+Să duc stindardulîinainte
+În numele lui Dumnezeu.
+Să re- nviem cu toți adventul,
+Zeloși azi în apus de har.
+Să nu mergem precum curentul,
+Să îndreptăm smeriți prezentul
+Cât, Hrist mai e in Sanctuar.
+Se- arată zorii și- ncă- i noapte,
+Străjere, n- aud trâmbița sunând .
+Din duzi ne vin divine șoapte
+Holdele- s albe, gata coapte.
+Hristos pe nori vine curând.
+Spre ceruri înălțând privirea
+Cu suflet de speranță plin
+Vestim din crucea Lui iubirea
+Viața eternă, mântuirea
+Ne-ajută Doamne Tu .Amin.`
+  },
+  {
+    titlu: `In liniștea serii ce tainic coboară`,
+    categorie: `seară`,
+    text: `In liniștea serii ce tainic coboară,
+Spre cer gândul meu se -nalță în zbor
+O pace cerească mă înconjoară
+Și- n rugă imi pun al inimii dor.
+Mi- e dor de Isus, de casa cerească
+Și vreau să mă știu de poveri liberat
+Aștep ca Domnul să mă primească
+Acasă la El, în cerescul palat.
+Acesta mi- e visul, și- l vreau împlinit
+Isuse, pecetea pe el pune acum.
+Odihnă dă- mi Tu și- un somn liniștit,
+Ca- n zori să pornesc iarăși la drum.`
+  },
+  {
+    titlu: `La altar`,
+    categorie: `vindecare`,
+    text: `Când noaptea dispare și zorii răsar,
+O rază divină-mi strecoară în piept.
+Din pacea cerească ce-n văluie-n har
+Puterea de viață pe care-o aștept.
+Simt mâna Ta bună când, iar mă trezesc
+Și inima cântă de cerul frumos.
+Speranța mă-ndeamnă altar să clădesc
+Și-aduc mulțumirea cu drag lui Hristos.
+Așa-mi încep ziua și-așa o trăiesc,
+Cu Domnul de mână pășind ne-ncetat .
+Nu am nici o teamă căci zilnic primesc
+Speranță deplină că El m-a salvat.
+Mă-n cred cu tărie în dragostea Lui
+Izvorul de viață doar El mi-a deschis,
+Cu toată credința ce vreau Lui îi spun
+Și El cu iubire, îmi dă ce-a promis.
+O rază de soare-mi trimite în dar,
+Și sănătatea-mi sporește mereu.
+Mă bucur de viață, azi prin al Său har
+Și-aduc mulțumire lui Dumnezeu.
+Răsar zorii zilei și viață primesc,
+Cântul speranței înalț către cer.
+Cu Tine o, Doamne la trup mă-ntăresc
+Deplin în Tine mă încred și sper.
+Fă să-nchei ziua cântând al Tău har,
+Tu-mi dai sănătate, căci mă iubești.
+Cu trup și suflet mă predau la altar,
+Și-atât îți cer azi, să mă mântuiești.
+Intinde- Ți dar mâna și dă- mi somn ușor,
+Dă- mi pace divină, iubire și har.
+De dimineață în cânt să te- ador,
+Când împreună venim la altar.`
+  },
+  {
+    titlu: `O, Doamne, Tu cel sfânt și mare`,
+    categorie: `sabat`,
+    text: `O, Doamne, Tu cel sfânt și mare,
+Mântuitorul sufletului meu.
+Tu mă trezești cu îndurare,
+Și mă ocrotești mereu.
+Te laud căci trăiesc prin Tine,
+Tu îmi dai viață și puteri.
+Inima mea îți aparține,
+Și astăzi, tot la fel ca ieri.
+Întotdeauna ți-o dau Ție,
+Cu trup și suflet cu mult dor.
+În ea să pui în bogăție,
+Din harul Tău mântuitor.
+Tu îmi pui pașii cu iubire,
+Și azi să merg pe urma Ta.
+Ți-aduc din suflet mulțumire,
+Și zilnic te voi lăuda.
+Prezența Ta mă-nviorează,
+Și-mi dă puteri ca să zâmbesc.
+Iar, Duhul Tău cel Sfânt lucrează,
+Și zilnic în credință cresc.
+Prin mila Ta clipă de clipă,
+Tu mă ridici mereu mai sus.
+Mă porți în zbor pe-a Ta aripă,
+Să fiu alături de Isus.
+Mărire , cinste și onoare,
+Ți-aduc cu drag căci m-ai salvat.
+Ți-nalț din suflet azi cântare,
+Pentru eternul Sfânt Sabat.
+Vreau însă și în veșnicie,
+Cu bucurie ca să-Ți cânt .
+Slavă și cinste numai Ție,
+Cu-ai mei cei dragi pe-un nou pământ.`
+  },
+  {
+    titlu: `Nu poate fi vreo încercare`,
+    categorie: `vindecare`,
+    text: `Nu poate fi vreo încercare
+Mai mare ca puterea Lui,
+Nici întuneric pe cărare
+Să nu vezi pasul unde-l pui.
+Și niciodată o povară
+Mai mare decât al Său har,
+Deși cărarea nu-i ușoară
+Puteri cerești primim în dar.
+Nu poate fi nici o durere
+Care să nu o simtă El,
+Nimeni nu dă o mângâiere
+Așa cum dă Emanuel.
+Vreau cunoscut de toți să fie
+Nimic pe lume jos sau sus,
+Nu se întâmplă făr -să știe
+Iubitul nostru Domn Isus.
+Pe El dacă-L cunoști în viață
+Ca cel mai bun amic al tău,
+Privești cu-ncredere în față
+Și nu te temi de niciun rău.
+Nu există val, furtună
+Să nu le poată potoli,
+Când El ridică-n sus o mână
+Și val și vânt se vor opri.
+Nimic mai mult decât credință
+Atâta e necesar să ai,
+Dispare orice neputință
+Când pe deplin Lui te predai.
+Eu știu, o spun din experiență
+Când mergi cu El ești fericit,
+Pentru că simți a Lui prezență
+Și ajutorul oferit.
+Nu se întâmplă niciodată
+În încercări să fii uitat,
+Cu drag El îți ia povara toată
+Și-n locul ei îți dă Sabat.
+Sabat, odihnă, bucurie
+Și sănătate pe deplin
+Îți dă, să ai credincioșie,
+Și să-L iubești. Atât . Amin .`
+  },
+  {
+    titlu: `Dacă mă mișc și am suflare`,
+    categorie: `credință`,
+    text: `Dacă mă mișc și am suflare
+Și pot spre ceruri să privesc,
+E semn de sfântă îndurare
+Din partea Tatălui ceresc.
+El grijă-mi poartă totdeauna
+Când este soare sau e nor,
+În strâmtorări mi-ntinde mâna
+Mi-alină rănile ce dor.
+N-am nici o teamă pe cărare
+Căci El este la dreapta mea,
+În suflet îmi aduce soare
+Și-mi dă mereu din pacea Sa.
+Dacă Satan mă urmărește
+Isus trimite zeci de îngeri,
+Și-n harul Său mă întărește
+Când vin necazuri și înfrângeri .
+Merg înainte prin credință
+El potolește orice val,
+Ce furios mă amenință
+Și arca-mi duce lin spre mal.
+În El mă-ncred în orice vreme
+El însuși mi-a făgăduit;
+"Eu sunt cu tine , nu te teme"
+Stau în credință neclintit.
+Căci dincolo de nori e soare
+Pe cer când plouă-un curcubeu,
+M-asigură că nu-i cercare
+Să nu m-ajute Dumnezeu.
+Slăvesc iubirea infinită
+Și harul Său nemăsurat,
+În Sanctuar e auzită
+Ruga ce eu am înălțat.
+De-acolo-mi vine ajutorul
+Puteri cerești și har divin,
+Isus îmi este Salvatorul
+Mă-ncred în El pe veci , Amin.`
+  },
+  {
+    titlu: `Mi- ndrept spre ceruri mulțumirea`,
+    categorie: `vindecare`,
+    text: `Mi- ndrept spre ceruri mulțumirea
+Către al meu Mântuitor,
+Să preamăresc doresc iubirea
+Și brațul Lui ocrotitor.
+El m- a vegheat cu îndurare
+Cu îngerii m- a însoțit,
+Și- n bunătatea Sa cea mare
+La viață iarăși m- a trezit.
+In fiecare dimineață
+Prin mila Lui eu mă trezesc,
+Prin El mă bucur iar, de viață
+De- aceea Lui îi mulțumesc.
+Privesc cum soarele răsare
+Și prind puteri, speranțe noi,
+Căci Dumnezeu e bun și mare
+Și mă ajută în nevoi.
+Lui mă predau cu bucurie
+Căci El e bun și iubitor,
+Povara mea doar El o știe
+El, Marele Vindecător.
+El îmi dă pace și lumină
+Îmi știe dorul arzător,
+Inima mea azi Lui se- nchină
+El mi- este al vieții- izvor.
+De mână Doamne, Tu mă poartă
+Astăzi pe cale cu iubire,
+Să simt puterea- Ți minunată
+Care- mi aduce izbăvire.
+Vreau pas cu pas doar prin credință
+Să mă conduci cu mâna Ta,
+Să scap mi- e dor de neputință
+Ascultă Doamne ruga mea.
+Privesc cu dor spre ziua- n care
+Tu pe deplin m- ai vindecat.
+Îți cânt de pe acum cântare
+Căci Tu ești bun și minunat.
+Primește Doamne ruga mea
+În Tine mă încred deplin,
+Slăvesc azi bunătatea Ta
+Și- n veșnicii doresc, Amin.`
+  },
+  {
+    titlu: `Mă-nviorează Tu`,
+    categorie: `vindecare`,
+    text: `Mă-nviorează Tu
+Aşa cum ploaia-mbelşugată
+Adapă lanul înverzit,
+La fel, înviorează, Tată,
+Şi glia searbădă, crăpată,
+A sufletului meu trudit!
+Aşa cum razele de soare
+Mângâie cald şi lin pământul,
+La fel, cu vocea-Ţi iubitoare
+Şi mâna Ta vindecătoare
+Atinge-mi sufletul şi gândul!
+Aşa cum roua lăcrimează
+Petalele de flori în zori,
+La fel în ochii mei aşază
+Credința care-mi luminează
+Cărarea vieţii pe sub nori!
+Aşa cum prin păduri, izvoare
+Înviorează pe-nsetat,
+La fel, în marea Ta-ndurare
+Să-mi dai și mie vindecare
+Îmi este dorul înfocat.
+Aşa cum dimineaţa vine
+Şi-alungă umbre-ntunecate
+Înalţă-Ţi razele divine
+Şi-ntinde-Ți mâna peste mine
+Cu pace, har și sănătate.
+Te rog o Doamne, vino iară,
+Așa cum ai făgăduit
+Și fă te rog ca să răsară
+Acea eternă primăvara
+A vieții fără de sfârșit.
+Eliberat de tot ce doare
+Acasă în ceresc cămin
+În slava cea nemuritoare
+O Doamne vreau să-Ți cânt cântare
+La Marea de Cristal. Amin.`
+  },
+  {
+    titlu: `O rază blândă de lumină`,
+    categorie: `vindecare`,
+    text: `O rază blândă de lumină
+De dimineață îmi răsare,
+Și fața mea acum se- nclină
+Spre Dumnezeul bun și mare.
+El îmi deschide ochii mei
+Spre bunătatea Lui cea mare,
+M- ajută ca să văd cu ei
+Cereasca binecuvantare.
+El grijă- ntotdeauna- mi poartă
+Și mă veghează cu iubire,
+În El mi- am pus nădejdea toată
+Și în a Lui milostivire.
+Cu El, eu trec prin încercare
+Și - aștept a Lui făgăduință,
+El știe cum e când mă doare
+Căci a trecut prin suferință.
+El știe când să intervină
+Cunoaște limitele mele,
+Cu duioșie îmi alină
+Durerea- n ceasurile grele.
+El care- a purtat o cruce
+Și a- ndurat chin și durere,
+E lângă mine și- mi aduce
+În suferință mângâiere.
+Privesc cu dor spre ziua- n care
+Cercarea mea se va sfârși,
+Căci prin credință și răbdare
+Prin harul Lui voi izbuti.
+Primește Doamne mulțumirea
+Primește închinarea mea,
+Și- arată- mi astăzi mântuirea
+Și toată bunătatea Ta.
+Eu Ție îți voi da mărire
+Și voi cânta iubireaTa,
+Căci numai Tu- mi dai izbăvire
+Și vindeci suferința mea.
+Pe brațul Tău de îndurare
+Azi mă predau și- Ți mulțumesc,
+Că Tu- mi dai binecuvântare
+Și- Ți spun atât: eu Te iubesc.`
+  },
+  {
+    titlu: `Din cer cu binecuvântare`,
+    categorie: `seară`,
+    text: `Din cer cu binecuvântare
+Bunul Isus îndurător,
+În casa voastră să coboare
+Să vă dea somn odihnitor.
+Un înger El să vă trimită
+În taină ca să fiți păziți
+S- aveți o noapte liniștită
+Și sănătoși să vă treziți.
+Rămâi în casa lor Părinte
+Ca Medic bun și bun Păstor,
+Le- mparte darurile sfinte
+Și du-i la- al vieții sfânt izvor.`
+  },
+  {
+    titlu: `În taina nopții- n umilință`,
+    categorie: `seară`,
+    text: `În taina nopții- n umilință
+ÎIndrept spre ceruri gândul meu,
+Și cu iubire prin credință
+Îi mulțumesc lui Dumnezeu.
+Prin mila Lui mi- a dat tărie
+Și pașii El mi- a întărit,
+Din harul Lui în bogăție
+Încă o zi eu am primit.
+Privește Doamne cu- ndurare
+Și pentru tot ce am greșit,
+Te rog acum să- mi dai iertare
+Să pot avea somn liniștit.
+Cu pacea Ta odihnitoare
+Rămâi în sufletu- mi trudit.
+Fă prin puterea- Ți creatoare
+Să- mi fie corpul întărit.
+Aștept atingerea divină
+Și izbăvire pe deplin
+Cu mâna Ta care alină
+Mă odihnește Tu. Amin.`
+  },
+  {
+    titlu: `Adu-ți aminte`,
+    categorie: `vindecare`,
+    text: `Adu-ți aminte
+Adesea când povara- i grea
+Și calea urcă tot mai sus,
+Adu- ți aminte, nu uita
+Naintea ta a mers Isus.
+În spate crucea El purta
+Și când căzu sub ea trudit,
+Nimeni s- ajute nu era;
+Simon , și el, a fost silit.
+Când spinii de pe calea ta
+Picioarele ți- au înțepat,
+Adu-țti aminte, nu uita;
+Isus cu spini fu- ncoronat.
+Cu trestii El a fost lovit
+Peste coroană nemilos,
+Și spinii fruntea i- au rănit
+Ca să salveze- un păcătos.
+Când obosești și mult ai vrea
+O oază- un loc de odihnit,
+Adu- ți aminte , nu uita
+Isus mai mult a suferit.
+El a bătătorit cărarea
+Plin de poveri batjocorit,
+Ca să- nvățăm că doar răbdarea
+Ne va- ntări pân la sfârșit.
+Când simți că suferința ta
+În coastă parcă te- a străpuns,
+Adu-ți aminte, nu uita
+La fel a fost străpuns Isus.
+Adu-ți aminte, nu uita
+Pe urma lui Isus călcând
+Cu El alături tu vei sta
+În ceruri pentru veci cântând.
+Privește sus, nu dispera
+Va trece- al suferinței val.
+Adu- ți aminte, nu uita
+Vei sta pe Marea de Cristal.
+Coroana slavei îți va da
+Isus, al tău Mântuitor.
+Adu- ți aminte, nu uita
+Cu îngeri vei cânta în cor.
+În ceruri vei sta lângă Miel
+În fața Lui, tu vei cânta.
+Pentru c- ai suferit ca El
+Adu- ți aminte , nu uita.
+Din crucea Lui și crucea ta
+Se face un sfânt legământ.
+Prin Ghetsemani și Golgota
+Se- ajunge pe Noul Pământ.
+O nouă zi e- n fața ta
+Pecetluiește al tău vis.
+Adu- ți aminte, nu uita
+Vei fi pe veci în Paradis.
+Privește sus, la țara ta
+Mai sus de stele, tot mai sus.
+Adu- ți aminte, nu uita
+Vei sta alături de Isus.
+Prindeți- vă de mână azi
+Zâmbiți spre ceruri fericiți.
+Un ceas uitați orice necaz
+Veți fi în ceruri mântuiți.
+În ceasul încercării tale
+Olivia, tu nu uita.
+Cu- ai tăi cei dragi în osanale,
+În cer lângaă Isus vei sta
+Și- n veșnicie veți cânta.`
+  },
+  {
+    titlu: `E dimineață acum iară`,
+    categorie: `vindecare`,
+    text: `E dimineață acum iară
+Isus la viață ne- a chemat,
+Privind lumina de afară
+Ne bucuram în sfânt Sabat.
+Primind din pacea Lui divină,
+Privim spre cerul luminat
+Inima noastră se închină
+Acelui ce viață ne- a dat.
+Odihnă sfântă, sufletească
+Ce numai Dumnezeu ne- a dat.
+Vine de sus să ne- ntărească
+În ziua sfântă de sabat.
+El care- a pus pe cer un soare
+Și- apă din stâncă El a dat
+El dă și astăzi vindecare
+În ziua- a șaptea de Sabat.
+Lui inima- n cântare
+O înălțăm încredințați,
+Ca și când trecem prin cercare
+Noi suntem binecuvântați.
+El este- al nostru veșnic soare
+Noi suntem moștenirea Sa.
+Alungă Doamne tot ce doare
+Ca să cântăm spre slava Ta.
+Odihnă sfântă sufletească
+Umple- mi azi trupul pe deplin,
+Vreau cu oștirea îngerească
+Lui Dumnezeu să mă închin.
+Trec astăzi peste neputință
+S- ajung la tronul Lui de har.
+Să- i mulțumesc că prin credință
+Îmi dă azi vindecare- n dar.
+Pastrează- mi Doamne bucuria
+Să- Ți cânt cu drag neîncetat,
+Un cântec nou cât veșnicia
+Căci brațul Tău m- a vindecat.
+Am prins făgăduința Ta
+Când cer, să cred c- am și primit.
+Eu cred cu toată ființa mea
+Că ce- am cerut mi- ai dăruit.
+Slăvesc iubirea- Ți minunată
+Și îndurarea Ta slăvesc.
+Căci ruga- mi este ascultată
+Și simt că mă- nsănătoșesc.
+Tu m- ai trezut de dimineață,
+E Sabat, zi popas divin.
+Tu - mi dai sănătate, viață
+De- aceea Te slăvesc în veci. Amin.`
+  },
+  {
+    titlu: `Pe cer Isus a pus un soare`,
+    categorie: `vindecare`,
+    text: `Pe cer Isus a pus un soare,
+Stele și mii de galaxii.
+Și între spini a pus o floare,
+În stup albine mii și mii.
+Norii nu pot zdrobi un soare,
+Bezna nu nimiceste stele.
+Spinii nu pot ascunde- o floare,
+Și nu pot lua gustul la miere.
+Durerea nu domnește- ntruna,
+Și suferința nu- i pe viață.
+Norii n- aduc mereu furtuna,
+Din neguri vine- o dimineață.
+Ceasul oricât am dorii noi,
+El merge numai înainte.
+În suferinți nu dă -napoi,
+Și niciodată nu ne minte.
+Iubirii n- a secat izvorul,
+Și harul nu s-a încheiat.
+La ușă nu s- a pus zăvorul.
+Iar Dumnezeu nu ne- a uitat.
+Ne dă în încercări putere,
+Și ploaie pune- ntruna- n nori.
+În flori, la spini El pune miere,
+Și câmpu- mbracă în culori.
+Ridică ochii vezi izvorul,
+În jurul tău coboarî ingeri.
+Umple speranței, iar ulciorul,
+Alungă- ngrijorări și plângeri.
+Domnul ți- aduce sănătate,
+El ruga ta nu a respins.
+Are aceiași bunătate,
+Te- ajuta cu un dor aprins.
+Cu pace har și cu putere,
+Isus este la tine- n prag.
+Balsam ceresc și mângâiere,
+El îți aduce cu mult drag.
+Te -nalță inima- n cântare,
+Spre cer mai sus de orice nor.
+Isus ți- aduce vindecare,
+Prin harul Lui izbăvitor..`
+  },
+  {
+    titlu: `Ieremia 17,14..`,
+    categorie: `vindecare`,
+    text: `La Tine Doamne e puterea ,
+La Tine este îndurarea ,
+La tine- i toată mângâierea,
+La Tine este vindecare.
+Tu meriți toată închinarea,
+Totul există azi prin Tine,
+Slava,cinstirea, adorarea
+În veci doar Ție- Ți aparține.
+Eu sunt un bulgăre de lut,
+Ce port în trup a Ta suflare,
+De mâna Ta eu sunt făcut
+Numai pentru a Ta onoare.
+Sunt opera mâinilor Tale,
+Te rog, ridică- mă din tină.
+Mă poartă pe- a dreptății cale,
+Și dă- mi pacea Ta divină.
+Odihnă vreau, fără durere,
+Și pace fără suferință.
+Doamne, tu știi că vreau putere,
+În lupta vieții biruință.
+Tu știi că suferința- ai grea,
+Tu știi cum sunt și ce doresc.
+În mâna Ta e viața mea,
+Tu știi că vreau ca să trăiesc.
+Pe toate Doamne Tu le știi,
+Știi și când rănile mă dor.
+Tu știi cât de mult vreau să- mi fi,
+Al meu iubit Vindecător.
+Numai un lucru astăzi fac,
+Așa cum sunt la Tine vin,
+Și nu- Ți mai cer nimic, doar tac.
+Din mine fă ce vrei. Amin.`
+  },
+  {
+    titlu: `Isus face și astăzi soare`,
+    categorie: `vindecare`,
+    text: `Isus face și astăzi soare
+Acolo unde nori plutesc,
+Acolo unde încă doare
+El pune azi balsam ceresc.
+Acolo unde așteptarea
+Adesea pare că- i prea lungă,
+El va spori milos răbdarea
+Cât e nevoie ca s- ajungă.
+Suntem făcuți toți din țărână
+Dar, prețuiți ca o comoară,
+Căci El cu drag ne ia de mână
+Poverile când ne doboară.
+Ne poartă plin de îndurare
+În carul Său de biruință,
+Ne întărește- n încercare
+Și ne ajută- n suferință.
+Isus ni- e Prieten bun și frate
+Nu- i zi să nu ne fie- aproape,
+Din strâmtorări cu drag ne scoate
+Cu dragoste și bunătate.
+În El ne- ncredem cu tărie
+El ne- a trezit din nou la viață,
+El har ne dă în bogăție
+Credință, dragoste, speranță.
+Rămânem lângă El întruna
+Pe marea vieții- nvolburată,
+Căci El va potoli furtuna
+Când barca e amenințată.
+La bun liman în siguranță
+Cu El ajungem prin credință,
+Lui ne predăm de dimineață
+S- avem o zi de biruință.
+Primește Doamne consacrarea
+Să împlinim suprema- Ți vrere,
+Oricare- ar fi azi încercarea
+S- o biruim ne dă putere.
+Tu Domn, Mântuitor și Tată
+Spre Tine- ndrept azi ruga mea,
+Fă peste mine ziua toată
+Să strălucească fața Ta. Amin!`
+  },
+  {
+    titlu: `Spune te rog, nu simți uneori`,
+    categorie: `vindecare`,
+    text: `Spune te rog, nu simți uneori
+Dorul aprins spre ceruri să zbori?
+Să pleci de pe- al pământului glob
+Ce vrea mereu să te- nlănțuie rob?
+Mai sus de nori spre țara de vis
+De sus, să vezi pământu- n abis?
+Să scapi de dureri și de plângeri
+În ceruri să stai printre îngeri?
+N- ai vrea să nu mai știi de spital,
+Suferinți ce se țin val după val?
+Nu- i timpul acas s- ajungi în zbor?
+Să nu mai fii pribeag călător?
+Aș vrea mai sus de nori, de stele
+Unde e visul țării mele.
+Să nu mai caut farmacie,
+Medicamente, alifie.
+Sub pomul vieții în grădină
+Să stau, fericit în lumină.
+Să fac zi de zi o cântare
+Că am scăpat de tot ce doare.
+Aș vrea să nu mai port batistă,
+Să nu- mi mai fie inima tristă
+Să nu mai port lacrimi pe obraz
+Să scap pe veci de- orce necaz.
+Prietene, nu simți uneori
+Dorul fierbinte spre cer să zbori?
+Aripi doresc să zbor tot mai sus
+Acasă s- ajung, lângă Isus.`
+  },
+  {
+    titlu: `Te- ndură Doamne cu iubire`,
+    categorie: `familie`,
+    text: `Te- ndură Doamne cu iubire
+Și- Oliviei dă-i mângâiere,
+Dă-i pace sfântă, vindecare,
+În suferință dă-i putere.
+Atinge Tu piept și spinare
+Ca să primească sănătate,
+Ca sfântă binecuvantare
+Și har ceresc cu- mbelșugare.
+Îndură- Te, te rog Părinte,
+Și ia- o sub aripa Ta
+Să aibă- n suflet și în minte
+Speranțe noi, în mila Ta.
+Ascultă- i ruga în credință
+Și scap- o Tu de tot ce doare,
+Dă-i cu iubire biruință
+O Doamne, dă-i Tu vindecare.
+Copiilor lacrimile șterge
+Vindecă Tu pe mama lor,
+Pe oriunde ei vor merge
+Să știe, că au Mântuitor.
+Lui Gigi dă- i asigurare
+Că Tu lucrezi în viața lor,
+Primește- i ruga, consacrarea
+Și fii, Te rog Medicul lor.
+Ascultă ruga, Doamne- ascultă
+Stai lângă ei n- al lor cămin,
+Și dă- le Tu putere multă
+Și sănătate, pe deplin. Amin.`
+  },
+  {
+    titlu: `O funie cărămizie`,
+    categorie: `vindecare`,
+    text: `O funie cărămizie
+Pusă- n credință la fereastră,
+Pentru Rahav urma să fie
+Un semn de dragoste cerească.
+Un curcubeu pe cer când plouă
+După potop de Domnul pus,
+E semn că El ne dă și nouă
+Din pacea sfântă- a lui Isus.
+Un foc din cer când se aprinde
+Prin al milostivirii har,
+E semn că Domnul ne cuprinde
+În dragostea- I fără hotar.
+Când Moria, Carmel, Taborul
+Ne schimbă inima ți fata,
+E semnul că Mântuitorul
+Ne înnoiește iară viața.
+Când ne - ndreptăm spre El privirea
+Cuprinsi de teamă, neputință,
+E semn că cerem izbăvirea
+Și alinare- n suferință.
+Ne prosternăm în adorare
+Ca să- I aducem mulțumire,
+Că în iubirea Lui cea mare
+El ne aduce mântuire.`
+  },
+  {
+    titlu: `Eu cred că Dumnezeu e mare`,
+    categorie: `familie`,
+    text: `Eu cred că Dumnezeu e mare
+Puternic, bun și iubitor.
+El poate alunga ce doare
+Pentru că e Vindecător.
+Eu cred că mă însoțește
+Și- mi dă puteri și nu mă lasă,
+În încercări mă întărește
+Și- aduce soarele în casă .
+Cred că mă susține- ntruna
+Și mă ajută- n orice greu,
+Când eu îl chem mi- ntinde mâna
+Mă- ncred în Dumnezeul meu.
+Eu cred în El, și niciodată
+Nu mă- ndoiesc de mila Sa,
+De mâna Lui sunt vindecată
+Aceasta e credința mea.
+Eu cred, nu am nici o- ndoială
+Alung din suflet orice teamă,
+Mă- ncred în El fără sfială
+El m- a făcut ca să fiu mamă.
+Cred, nu cedez în suferință
+Voi crește copilașii mei,
+Cred, totul este cu putință
+Prin El, credinței pun temei.
+Cred și niciodată nu cedez
+Am prins a Lui făgăduință,
+Eu pe Hristos cu drag urmez
+Cu El, totul e cu putință.
+Aceasta e credința mea
+Convingerea și crezul meu,
+Eu sănătate voi avea
+Fiindcă mă- ncred în Dumnezeu.`
+  },
+  {
+    titlu: `Să fie Dumnezeu cu voi`,
+    categorie: `vindecare`,
+    text: `Să fie Dumnezeu cu voi
+Să vă- mplineasca rugăciunea,
+Să vă susțină în nevoi
+Ca să cântăm cu voi minunea.
+Să pună peste răni balsam
+Vă dea binecuvântare,
+Și bucurii de Canaan
+Cu har și vindecare.
+S- ajute orișice efort
+Ce- l faceți cu răbdare,
+Să facă pentru voi un cort
+De ocrotire, vindecare.
+Pe scara nopți în lumină
+Să vă deschidă ceru- acum,
+Ca îngerii la voi să vină
+Și să vă dea tot ce- i mai bun.
+Să spună : gata. E de- ajuns
+Cât ați răbdat și- ați suferit,
+Vă scape de dureri Isus
+Și s- aveți somnul liniștit.
+În taina rugii El s- aducă
+În corp puteri vindecătoare,
+Când mâna Lui duios v- apucă
+Voi să simțiți înviorare.
+Vreau cântecul de bucurie
+A izbăvirii din cercare,
+Să umple totul de- armonie
+Să fie- o mare sărbătoare.
+Pe brațul Tău Părinte- i ține
+Să simtă- atingerea iubirii,
+Și fă-o pe Olivia bine
+Să cânte imnul mântuirii.`
+  },
+  {
+    titlu: `Ne bucurăm iarăși de viață`,
+    categorie: `vindecare`,
+    text: `Ne bucurăm iarăși de viață
+Prin harul Celui Infinit
+Trăim o nouă dimineață
+Prin mila Lui căci ne-a iubit.
+Punem în rugă mulțumirea
+Și pe Isus glorificăm
+Căci El lucrează mântuirea
+De care- atât ne bucuram.
+Lăsăm spre cer gândul sa zboare
+Și- n el depunem o dorință
+S- avem cerească- nviorare
+Prin harul Lui si prin credință.
+Să ne- ncalzească- o sfantă rază
+Plină de pace, bunătate
+Iar Cel ce- ntruna ne veghează
+Să pună- n rază sănătate.
+S- aducă- n casa voastră soare
+Pe față zâmbet în lumină
+V- ă facă- n suflet sărbatoare
+Cu pacea dulce care- alină.
+Nădejdea, dragostea, credința
+Vă ungă cu ceresc balsam
+Care s- alunge neputința
+S- aveti o zi de Canaan.
+Pe brațul rugii cu ardoare
+Vă port spre Sfântul Sanctuar
+Și rog pe Domnul să coboare
+La voi cu milostivul har.
+Cunosc ce- nseamna suferință
+Și cât de scumpă- i alinarea
+Ce neplăcută- i neputința
+Și ce frumoasă- i vindecarea.
+Cunosc a Domnului iubire
+Și brațul lui de îndurare
+N- am merite, neprihănire
+Mereu lui- Isus eu cer iertare.
+Dar cred în sfânta lui prezență
+În harul Lui cred ne- ncetat
+Și spun asta din experiență
+De- atatea ori El m- a salvat.
+Ca și pe voi întotdeauna
+Când L- am chemat m- a ascultat
+În strâmtorări mi- a întins mâna
+Când am căzut m- a ridicat.
+Cu voi eu pun în consacrare
+Al sufletului tainic dor
+Isus care ne- a dat salvare
+S- aline rănile ce dor.
+Cu voi să cânt de bucurie
+Să fiu cu voi la sărbătoare
+Cu voi să fiu o veșnicie
+Vă dea Domnul vindecare.
+O Dumnezeul nostru mare
+Spre Tine- n drept azi ochii mei
+Cum mie mi- ai dat îndurare
+Te rog, Te- ndură și de ei.
+Raza Ta blandă ce dă viață
+Acum cănd soarele răsare
+Le umple casa cu speranță
+Suflet și trup cu vindecare.
+Tu ești iubirea armonia
+Doar Tu alungi orice suspin
+Fă să- nfloreasca bucuria
+Prin harul Tau Te rog. Amin.`
+  },
+  {
+    titlu: `Nu pot să pun capul pe pernă`,
+    categorie: `familie`,
+    text: `Nu pot să pun capul pe pernă
+Până cănd nu Ți- am mulțumit
+Slăvesc iubirea Ta eternă
+Căci Tu și azi m- ai sprijinit.
+Nu știu când trece încercarea
+Îți mulțumesc că- mi dai puteri
+Sporește- mi Tu te rog răbdare
+Căci nu- i ușor să port poveri.
+Cu- atâta dor mi- ndrept privirea
+Noapte și zi mereu spre cer
+De- acolo vine izbăvirea
+În Tine mă încred și sper.
+Te rog, cănd vin clipe mai grele
+Ia- mi Tu atunci Te rog durerea
+Alină Tu rănile mele
+Sporește- mi cât mai mult puterea.
+Doresc o noapte liniștită
+Să am prin somn doresc odihnă
+Vreau Doamne să fiu ocrotită
+Să m- odihnesc doresc în tihnă.
+Te rog, ascultă- mi rugăciunea
+Și-n harul Tău s- o împlinești
+Îți mulțumesc pentru minunea
+Iubirii Tale părintești.
+Dragostea Ta mă întărește
+Iar îndurarea Ta mă ține
+Și mila Ta mă încălzește
+Prezența Ta îmi face bine.
+Sunt rodul bunătății Tale
+Trăiesc pentru că Tu- mi dai zile
+Prin Tine pot păși pe cale
+Tu scrii a vieții mele file.
+Doame, ești totul pentru mine
+Sper că- ntr- o zi voi alerga
+Iar Tu de mână mă vei ține
+Cănd pentru Tine voi cânta.
+Nu știu să cred în neputință
+Cu Tine nu pot fi învinsă
+Cu Tine nu e suferință
+Care să nu poata fi stinsă.
+Cu Tine doar numai cu Tine
+Și numai prin iubirea Ta
+Eu mă avânt spre zări senine
+Cântând cu drag spre slava Ta.
+Un lucru mai doresc fierbinte
+Te rog acum prin harul Tău
+Binecuvântă Tu Părinte
+Pe Gigi , ajutorul meu.
+El mă ajută în durere
+Și- mi încălzește inima
+Dă- i sănătate și putere
+Ne poartă sub aripa Ta.
+Vrem amândoi si cu copiii
+Să fim de Tine ocrotiți
+Până în zorii veșniciei
+Când izbucnind de bucurie
+În cor cânta- vom printre sfinți.`
+  },
+  {
+    titlu: `Pace sfântă , bucurie`,
+    categorie: `vindecare`,
+    text: `Pace sfântă , bucurie
+Și odihnă în Sabat
+Vă dea Domnul ca să fie
+Trup și suflet vindecat.
+Harul Lui vă fie oază
+Dragostea- I balsam divin
+Bunătatea sfântă rază
+Vă- ncalzească în cămin.
+Sufletul plin de iubire
+Gândurile- nobilate
+Iar ca semn de mântuire
+Să vă deie sănătate.
+Pună binecuvântare
+Peste voi cu brațul Său
+Să v- aline tot ce doare
+V- odihneasca Dumnezeu.`
+  },
+  {
+    titlu: `Cum să nu- Ți cănt o căntare`,
+    categorie: `familie`,
+    text: `Cum să nu- Ți cânt o cântare
+Mântuitorul meu iubit
+Căci numai prin a Ta- ndurare
+La viatță iarasi m- ai trezit.
+Nu pot să nu- ți aduc onoare
+Pentru odihna ce mi- ai dat
+Cât timp am viață și suflare
+Te voi slăvi neincetat.
+Nu- Ți mai prezint rănile mele
+Tu le cunoști , toate le știi
+Și Tu te îngrijești de ele
+Cu binecuvântate alifii.
+Îți spun doar că eu sunt o mama
+Ce se încrede- n brațul Tău
+Căci Tu mi- ai spus: \\" Să nu ai teamă\\"
+Eu te păzesc de orice rău.
+Tu știi că îmi păstrez credința
+Și- n încercări eu nu cedez
+Pentru că Tu- mi dai biruința
+Sunt fiica Ta și am un crez.
+Tu ești Păstorul meu cel bun
+Mă porți pe al dreptății drum
+Nădejdea toată- n Tine- o pun
+Și nu Te părăsesc nicicum.
+Mă ține Tu și azi de mână
+Căci numai prin puterea Ta
+Voința Ta este stăpană
+În orice zi în viața mea.
+Sunt mamă a trei copilași
+Pe care- i cresc doar pentru Tine
+De- aceea știu că nu mă lași
+Prin haru divin mă vei susține.
+Fă- i Doamne să zâmbească azi
+Să- i văd cu fața luminată
+Mă- nalț deasupra la necaz
+Să știe că au mamă și tată.
+Le voi zâmbi chiar prin durere
+S- alin doresc tristețea lor
+Să vadă vreau, că am putere
+Să știe că au viitor.
+Eu voi zâmbi în suferință
+Voi fi mereu o luptătoare
+Prin harul Tău și prin credință
+Eu sunt deja învingătoare.
+Te laud , și mă- ncred în Tine
+Pentru că Tu îmi ești Păstor
+Astăzi Tu mă conduci pe mine
+La- al vieții Tale sfânt izvor.`
+  },
+  {
+    titlu: `Mai mult`,
+    categorie: `vindecare`,
+    text: `Mai mult decât orice pe lume
+Este iubirea lui Isus
+Din zori pân soarele apune
+Ai har îmbelșugat de sus.
+Mai mult decât orice cântare
+E mulțumirea ce- o găsești
+În suflet când treci prin cercare
+Cu-Isus pe care îl iubești.
+Cu mult mai mult ca suferința
+În inimă e pacea Lui
+Ce izvorăște din credința
+Că ești în mâna Domnului.
+Mai mult azi la sfârșit de vreme
+E să te- ncrezi în El deplin
+Oricum va fi, nu te poți teme
+Când ești pe brațul lui divin.
+Mai mult decât o sărbătoare
+E că în palma Lui ești scris
+Prin jertfa Sa ispășitoare
+Poți să ajungi în Paradis.
+Mai mult ca orice bogăție
+Să ai de toate cu prisos
+Este să treci prin sărăcie
+Având în suflet pe Hristos
+Mi mult decât onoare-n lume
+Să fii stimat , om renumit
+E-n cer să ai scris al tău nume
+În cartea vieții mântuit.
+Mai mult ca orișice dorință
+Ce porți în suflet pe pământ
+E prin Isus și prin credință
+Să fii neprihănit și sfânt.
+Mai mult ca orice ideal
+Ce-n lume l-ai vedea atins
+Este la marea de cristal
+Să fii pe veci în Paradis.
+Nu te-ntrista când încercarea
+Și peste tine a venit
+Mai mult, vei dobândi răbdarea
+Prin care fi-vei mântuit.
+Păstreză inima curată
+Strânge virtuți în caracter
+Mai mult acum ca niciodată
+De păstrezi haina nepătată
+Vei fi cu Dumnezeu în cer.`
+  },
+  {
+    titlu: `Maleahi 4,2`,
+    categorie: `vindecare`,
+    text: `Dar pentru voi ce- n consacrare
+Lui Dumnezeu îi dați cinstire
+Răsare al dreptății soare
+Sub aripi cu tămaduire.
+Vouă, ce- ntruna cu iubire
+Îl onorați necontenit
+Spre vindecare, izbăvire
+Va pregătit un răsărit.
+Un soare al tămăduirii
+În cel mai falnic răsărit
+Ce- aduce harul mântuirii
+Isus, El va făgăduit.
+El știe- a voastră așteptare
+Și vă cunoaște suferința
+Cunoaște cu câtă ardoare
+V- ați prins de brațul lui credința.
+Vouă cu drag promisiunea
+El a rostit cu îndurare
+Prin har voi veți trăi minunea
+Soarele pentru voi răsare.
+Priviți spre El de dimineață
+Cântați când soarele răsare
+Prin El primiți putere, viață
+În răsărit e vindecare .
+Prindeți vă rog făgăduința
+Precum un răsărit de soare
+Care alungă suferința
+Așa va da El vindecare.`
+  },
+  {
+    titlu: `Psalmul meu`,
+    categorie: `vindecare`,
+    text: `Te laud Doamne- n orice clipă
+Neîncetat Te preamăresc
+Că puiul sub a Ta aripă
+În orice zi m- adăpostesc.
+Tu ești nădejdea vieții mele
+În Tine- mi pun speranța mea
+Când vin necazuri , zile grele
+Scăparea- i sub aripa Ta.
+Am învățat să- Ți cânt iubirea
+Ca Tine nimeni nu e bun
+Tu- mi ești nădejdea , mântuirea
+Tu m- ai condus pe- al vietii drum.
+Când eu am fost în neputință
+Și Te- am chemat, mi- ai dat răspuns
+Mi- ai întarit pașii- n credință
+Și pace- n suflet mi- ai adus.
+Cănd îmi arunc- napoi privirea
+Văd cât de mult m- ai ajutat
+Îti cânt cu drag milostivirea
+Mi- ești un prieten minunat.
+De- aceea Doamne către Tine
+Mă- ndrept cu toata inima
+Întinde- Ți mâna peste mine
+La Tine vin sunt fica Ta.
+Acum în ceas de suferință
+Arată- mi Doamne slava Ta
+Ridică- mă din neputință
+Tu singur mă poți vindeca.
+Așa în Sfântă carte scrie:
+\\" Spre El de- ntorci a ta privire
+Te luminezi de bucurie
+Iar Tu dai Doamne izbăvire\\" .
+Mă prind de- a Ta făgăduință
+Și- astept cu dor s- o împlinești
+Mă- ndrept spreTine cu credință
+Căci știu ce mult Tu mă iubești.
+Te laud pentru- a Ta- ndurare
+Și cred că nu mă vei lăsa
+Cred fără nici o ezitare
+Că leacul e în mâna Ta.
+Eu cred, sunt plină de speranță
+Curând din nou zorii răsar
+Și bucurându- mă de viață
+Voi preamări slăvitu- Ți har.`
+  },
+  {
+    titlu: `Doamne, Tu ești la dreapta mea`,
+    categorie: `vindecare`,
+    text: `Doamne, Tu ești la dreapta mea
+Și mă conduci cu îndurare
+Eu mă predau în mâna Ta
+Convins că Tu- mi dai vindecare.
+Mă- ncred deplin n- a Ta iubire
+Și - n modu- n care vei lucra
+Tu îmi vei da azi izbăvire
+Mă las la dispoziția Ta.
+Știu că Tu faci doar lucruri bune
+În liniste seninătate
+La fel ca la creațiune
+Frumoase, binecuvântate.
+Un bulgăre doar de țărănă
+Naintea Ta, așa sunt eu
+Dar știu că sunt în a Ta mână
+Iar Tu ești Dumnezeul meu.
+Viața primesc printr- o suflare
+Căci Tu ești Creatorul meu
+În mâna Ta nimic nu doare
+În mâna Ta astăzi sunt eu.
+O Doamne- acum ori niciodată
+Mă- nalță Tu azi în credință
+Fă- mi inima nevinovată
+Și trupul fără suferință.
+Teamă- ndoială, necredință
+Mi- a mistuit încet tăria
+Vreau să trăiesc azi biruința
+Tu- mi ești speranța , bogăția.
+M- ating de poala hainei Tale
+Ca și femeia de- altă dată
+Mă scoate din a morți vale
+Fă Doamne să fiu vindecată.
+Te prind, mi- ești unica speranță
+Să simt puterea- Ți minunată
+M- ating de Tine pentru viață.
+Vreau azi atingrerea divină
+Fă Tu s- o simt azi pe deplin
+Să am putere și lumină
+În trup și suflet vreu. Amin.`
+  },
+  {
+    titlu: `Fereastra la corabie e sus`,
+    categorie: `credință`,
+    text: `Fereastra la corabie e sus
+Nu poți privi în altă parte
+Salvarea vine doar de la Isus
+Stai lânga El mereu aproape.
+Nu- i vânt furtună sau talaz
+Corabia ca să sfarăme
+Privește sus nu la necaz
+Isus cu tine va rămâne.
+Când vin furtuni pe - a vieții mare
+Să nu uiți, ai fereastra sus
+Privești cât cuprinzi în zare
+Și ancorează în Isus.
+Văd pomi astăzi pe ferastră
+E un peisaj așa frumos
+Și simt puterea Lui măiastră
+Iubirea lui Isus Hristos.
+Văd cum speranța înflorește
+Și simt în piept o adiere
+Simt cât de mult El mă iubește
+Și prind prin El iarăși putere.
+Fereastra las mereu deschisă
+Să văd doar cerul în lumină
+Și viața de Isus promisă
+Privesc și fața mi- e senină.`
+  },
+  {
+    titlu: `Nu pot cuprinde în cuvinte`,
+    categorie: `vindecare`,
+    text: `Nu pot cuprinde în cuvinte
+Acum recunoștința mea
+Te preamăresc o Doamne sfinte
+Și laud bunătatea Ta.
+Ești lângă mine- n suferință
+Îmi dai curaj și noi puteri
+Mă întărești și- mi dai credință
+Cu mult mai mare decât ieri
+Spre Tine îmi îndrept privirea
+Și cred făgăduința Ta
+La Tine este izbăvirea
+La Tine- i vindecarea mea.
+La Tine apelez acuma
+La Tine bunul meu Isus
+M- apuca Tu astăzi cu mâna
+Și mă ridică- un pas mai sus.
+Zi după zi mereu cu Tine
+Spre- o viață nouă eu pășesc
+Cu Tine simt că mă fac bine
+Cu Tine mă- nsănătoșesc
+Te laud azi și-Ți mulțumesc.`
+  },
+  {
+    titlu: `Ruga mea de seară pentru voi`,
+    categorie: `familie`,
+    text: `Doamne Tu Cel Sfânt și mare
+Pune mâna- n taina serii
+Pe Olivia cu- ndurare
+Șterge-i lacrima durerii.
+Somnul liniștit să- i fie
+Inima încrezătoare
+Tu izvor de apă vie
+Dă- i în somn înviorare.
+Ca la, Luz fă-o să vadă
+Îngerii la căpătâi
+Prin aceasta să- nțeleagă
+Că o vindeci și- o mângâi
+Pacea Ta s-o însenine
+Îngerii s-o înconjoare
+Spunei iar: " Eu sunt cu tine
+Și-ți dau binecuvântare".
+Doamne- arată- ți iar puterea
+Domn Stăpân și Creator
+Ca pe vremuri, ia- i durerea
+Dă- i Te rog un somn ușor.
+Casa lor, familia- ntreagă
+Sub aripa Ta o ține
+Dă-le har când ei se roagă
+Fața Ta să-i însenine.
+Pas cu pas în încercare
+Urcă-i Tu mereu mai sus
+Pune mâna unde doare
+Tu Mântuitor Isus.
+Prin iubirea- Ți minunată
+Îi ascultă când te cheamă
+Dă-i Oliviei înc-odată
+Bucuria ei de mamă.
+Pune-n pieptul ei vigoare
+Dă-i Te rog gânduri frumoase
+Pune mâna cu- ndurare
+Și dăi sănătate-n oase.
+Laudă, cinste și- nchinare
+Îți aduc ca mulțumire
+Ca în bunătatea-Ți mare
+Tu le dai tămăduire`
+  },
+  {
+    titlu: `Numai Ție Doamne sfinte`,
+    categorie: `vindecare`,
+    text: `Numai Ție Doamne sfinte
+Mă închin în prag de seară
+Rugăciunea mea fierbinte
+O înalț spre Tine iară.
+Știu că-n marea-Ți îndurare
+Totdeauna mă-nsoțești
+Mult mai mult în încercare
+Tu cu drag mă, sprijinești.
+Fă-mi Te rog azi o favoare
+Ușurează- mi suferința
+Și ca binecuvântare
+Să-mi înlături neputința.
+Vreau iubirea Ta, lumina
+Să străbată al meu piept
+Să-mi sporești hemoglobina
+Să mă întărești aștept.
+Nu știu planurile Tale
+Drumul ce îl am în față
+Dar cunosc a Ta-ndurare
+Știu că Tu îmi dai viața.
+Știu că Tu nu dai uitarii
+Rugăciunea arzătoare
+Știu că- n harul îndurării
+Peste răni pui vindecare.
+Doamne știu câtă iubire
+Tu mi-ai arătat mereu
+Câtă pace, ocrotire
+Am găsit la sânul Tău.
+De aceea cu credință
+Mă predau în mâna Ta
+Tu mă-nalți spre biruință
+După cum e voia Ta.
+Numele Tău sfânt și mare
+Eu cu drag îl preamăresc
+Tu-mi dai viață și suflare
+Eu pe Tine Te iubesc.`
+  },
+  {
+    titlu: `O rază-n taina rugăciunii`,
+    categorie: `familie`,
+    text: `O rază-n taina rugăciunii
+Alungă-a neputinței ceață
+Și-aduce farmecul minunii
+Cu-n zâmbet luminos pe față.
+Se-ntoarce Ana bucuroasă
+De parcă Domnul i-ar fi spus
+Că-tunci când va ajunge-acasă
+Ruga ei are răspuns.
+De fapt Domnul a dat răspunsul
+Când ruga ea a terminat
+I-a șters lacrima și plânsul
+Și pace din belșug i-a dat.
+Ea s-a rugat cu-așa credință
+Cum nimeni nu a mai văzut
+Oferă ca recunoștință
+Copilul ca fiind născut.
+Cu-o bucurie negrăită
+Ea a trăit zilnic tot anul
+Cu rugăciunea împlinită
+Așa cum își făcuse planul.
+O, Doamne a fost ruga sa
+Dă-mi un copil atâta vreau
+Dacă Tu mă vei asculta
+Cu drag eu Ție ți-l predau.
+La fel Olivia aș vrea
+Să fie-a ta rugă fierbinte
+Spune- i o, Doamne îți voi da
+Ce mi- ai da Tu mai înante.
+Mi-ai dat copii căci te-am rugat
+Și-Ți mulțumesc până-vecie
+Ruga atunci mi-ai ascultat
+Și am o mare bucurie.
+Cu drag vreau să Ți-i dau napoi
+Să-i cresc ca să-Ți facă onoare
+Sunt copleșită de nevoi
+Vreau să-i fac mari dar nu-s în stare.
+Te rog dă-mi iar puteri de mamă
+Să-i cresc să-i leg de Dumnezeu
+Ei să nu aibă nici o teamă
+Acesta e tot dorul meu.
+Să-mi împlinești vreau rugăciunea
+Pe baza îndurării tale
+Cred că Tu poți să faci minunea
+Mă scoate din a morții vale.
+Ridică-mă din suferință
+Atât vreau, eu și casa mea
+Să te urmăm plini de credință
+Până pe nori Te vom vedea.`
+  },
+  {
+    titlu: `Spre Tine Doamne mă îndrept`,
+    categorie: `vindecare`,
+    text: `Spre Tine Doamne mă îndrept
+În ruga dimineții
+Și îndurarea Ta aștept
+Tu ești izvorul vieții.
+Mă plec în consacrare
+Să-Ți mulțumesc mai mult
+Slăvesc a Ta-n durare
+Și glasul Tău ascult.
+Vreau să rămân cu Tine
+Din zori pân la- nserat
+Ai milă și de mine
+Mă iartă de păcat.
+Dă-mi bucuria vieții
+Și alinare vreau
+Din zorii dimineții
+Eu Ție mă predau.
+Te laud și-n credință
+Ruga spre Tine-ndrept
+Dă-mi astăzi biruință
+Și vindecare- n piept.
+Fă-mi gândurile frumoase
+Și dă-mi în corp vigoare
+Dă-mi sănătate-n oase
+Cerească alinare.
+Păstrează- mi bucuria
+Și zâmbetul pe față
+Îți cânt cât veșnicia
+Căci Tu îmi dai viață.`
+  },
+  {
+    titlu: `Iertati- ma ca va scriu iara`,
+    categorie: `familie`,
+    text: `Iertați-mă că vă scriu iară
+Dar n-aș putea fi liniștit
+De -aș ști că în această seară
+Nu m-am rugat, n-am mijlocit.
+Nu vreau ca să dramatizez
+Nimeni ca voi nu-i la Iaboc
+De-aceea vă incurajez
+Să nu slăbim al rugii foc.
+Zdrobit până la disperare
+Strigă cu toată forța-n glas
+Dă-mi binecuvântare
+Mă țin de Tine, nu te las.
+Cu atât dor în stăruință
+Iacov se luptă pentru viață
+Se roagă, strigă cu credință
+De seara până dimineață.
+Insistă, luptă fără-oprire
+Și stăruiește, nu se lasă
+Cu orice preț vrea izbăvire
+S-ajungă sănătos acasă.
+Zdrobit în culmea disperării
+De Domnul înfocat s-a prins
+La ceasul binecuvântării
+Și-a stăruit pân- a învins.
+În zorii zilei șchiopătează
+N-a fost ușor în încercare
+Fața de pace radiază
+Căci are binecuvântare.
+Mă rog cu voi noapte și zi
+Să stăruim fără oprire
+Să ne rugăm pân-om primi
+De la Isus milostivire.
+Nu este rugă ignorată
+Sau strigăt neluat în seamă
+Făgăduința- i garantată
+Isus nu neglijează-o mamă.
+Spre Tine Doamne- n umilință
+Noi vom striga fără-ncetare
+Ne-am prins de Tine în credință
+Ne vom ruga cu stăruință
+Până dai vindecare.`
+  },
+  {
+    titlu: `Iar o noapte- am odihnit`,
+    categorie: `seară`,
+    text: `Iar o noapte- am odihnit
+De- orice rau am fost pazit
+Doamne cum mereu mi- ai fost
+Fi- mi si astazi adapost.
+Spirit Sfant sa- mi dai si sfat
+Sa ma aperi de pacat
+Pe al vieti drum spinos
+Fa sa calc victorios.
+Binele sa savarsesc
+Orice rau sa ocolesc
+Vreau sa fiu un templu viu
+Si de Tine demn sa fiu`
+  },
+  {
+    titlu: `Cand calea e obositoare`,
+    categorie: `familie`,
+    text: `Cand calea e obositoare
+Si soarele s- ascunde- n nor
+Si rana inca te mai doare
+Nu mai e apa in ulcior;
+Simti ca pustia te- ameninta
+In jur nu e nici un izvor
+Ramai puternic in credinta
+Ramai mereu increzator.
+Atat de lunga- i asteptarea
+Si visele nu mai au sens
+Ce ti- a ramas e doar sudoare
+O stergi si- apare iar in mers;
+O oaza sa- ti asterni popasul
+Nu e- n pustiul arzator
+Si vezi ca- ti oboseste glasul
+Ramai te rog increzator.
+Nimeni nu poate sa te- aline
+De osteneli te simti rapus
+Te rog asculta langa tine
+Cu bratu- n tins este Isus.
+Te rog sa crezi, fara- ndoiala
+Isus iti e atat de- aproape
+Te- ncrede- n El fara sfiala
+E langa tine sa te scape.
+Adu- ti aminte de Agar
+Nu avea nici un viitor
+Se face oaza doar prin har
+De viata, in pustiu izvor.
+Nu doarme Domnul cand o mama
+Este zdrobita de poveri
+Asa cum pe Agar o cheama
+Si tie El iti da puteri.
+Nu v- ajuns nici o- ncercare
+Spune Isus peste puteri
+Eu am un mijloc de scapare
+Si liberare de poveri.
+Te rog alunga orice teama
+Izvor El face pentru tine
+El sterge lacrima de mama
+Cu mana lui te face bine.
+Te- ncrede- n el te rog si crede
+De viata umple- al tau ulcior
+El e Isus care te vede
+El e al tau Mantuitor.
+Fa Doamne Tu pustia oaza
+Pune in sucuri Tu puterea
+Si pe Olivia vegheaza
+Alunga- i Doamne Tu durerea.
+La piept si oase mana pune
+Puternic Domn vindecator
+Prin harul Tau, fa o minune
+Tu Domn al vietii Sfant izvor.`
+  },
+  {
+    titlu: `Inima- mi se- ncrede- n Tine`,
+    categorie: `vindecare`,
+    text: `Inima- mi se- ncrede- n Tine
+Tu esti Salvatorul meu
+Pe cararea Ta ma tine
+Sa urmez lui Dumnezeu.
+Pasii mei ii intareste
+Ca sa nu m- abat din cale
+Valurile linisteste
+Prin puterea milei Tale.
+Tu ma faci sa vad lumina
+Ma conduci pe drumul drept
+Creste- mi Tu hemoglobina
+Ia- mi durerea Tu din piept.
+Tie- ti spun tot ce ma doare
+Tie- ti dau povara mea
+Tu- mi dai binecuvantare
+Pentru ca sunt fica Ta.
+Da- mi te rog zile frumoase
+Si sporeste- mi Tu puterea
+Pune sanatate- n oase
+Si alunga Tu durerea.
+Stiu ca esti plin de- ndurare
+Ia- ma sub aripa Ta
+Vindeca- mi rana ce doare
+Ca sa pot si eu umbla.`
+  },
+  {
+    titlu: `Inc- o zi cu indurare`,
+    categorie: `familie`,
+    text: `Inc- o zi cu indurare
+Doamne Tu m- ai ocrotit
+Bunatatea Ta cea mare
+Mi- a fost scut, m- a intarit.
+Este- o mare mangaiere
+Langa mine cand te am
+Bratul Tau imi da putere
+Harul Tau ceresc balsam.
+Bucuria mea e- n Tine
+Viata mea e- n mana Ta
+Tot ce am iti apartine
+Doar Tu esti speranta mea.
+N- am nimic mai scump pe lume
+Tu esti Dumnezeul meu
+Eu traiesc printr- o minune
+Zilnic doar prin harul Tau.
+Tare- as vrea sa- Ti dau onoare
+Alergand cu drag prin casa
+Sa rasune- a mea cantare
+Insa rana nu ma lasa
+Cred, astept si am credinta
+Ca Tu ma poti vindeca
+Sper n- a Ta fagaduinta
+Si ma- ncred in mila Ta.
+Pe agenda indurarii
+Tu ai scris numele meu
+Astept harul vindecarii
+Caci eu sunt copilul Tau.
+Port a Ta fagaduinta
+Ca pecete- n mintea mea
+Tu ma scapi de suferinta
+E promisiunea Ta.
+Nu cunosc cu deamanuntul
+Planul ce cu mine- l ai
+Insa Tu tii legamantul
+Viata Doamne Tu imi dai.
+Te rog nu doar pentru mine
+Ci pentru ai mei copii
+Stiu ca indurarea- Ti tine
+Pentru- ai Tai la neamuri mii.
+Doamne nu e- ncumetare
+Ce in ruga mea iti cer
+Strig la Tine cu ardoare
+Doamne eu in Tine sper.
+U merit a Ta- ndurare
+Mila Ta am implorat
+Cred ca Tu mi- ai dat iertare
+Cand la Tine am strigat.
+Vin in meritele Tale
+Si- naintea Ta ma- n chin
+Doamne, da- mi Te rog scapare
+Sterge Tu al meu suspin.
+Pentru dragostea- Ti cea mare
+Pentru copilasii mei
+Doamne, da- mi Tu vindecare
+Vreau sa fiu in cer cu ei.
+Pentru sot ce cu iubire
+Face tot sa ma aline
+Da- mi Tu Doamne uzbavire
+Fa- mi Tu zilele senine.
+Doamne, Tu- mi esti mantuirea
+Vin la Tine cu credinta
+Azi iti preamaresc iubirea
+Findca Tu- mi dai biruinta.`
+  },
+  {
+    titlu: `Ne- a trezit Domnul la viata`,
+    categorie: `vindecare`,
+    text: `Ne- a trezit Domnul la viata
+Este- un lucru minunat
+Il slavim de dimineata
+Ca o noua zi ne- a dat.
+Ridicam spre cer privirea
+El va fi si azi cu noi
+Ii aducem multumirea
+Ca ne sprijina- n nevoi.
+Cu El mergem prin credinta
+Chiar daca purtam poveri
+El ne- aduce biruinta
+Si- n cercari ne da puteri.
+Doamne pentru- a Ta- ndurare
+Tie astazi ne- nchinam
+Ne predam in consacrare
+Si cu drag noi Te urmam.
+Ia- ne Tu de mana iara
+Ca s- avem in toate spor
+Ne condu Tu pana- n seara
+Si ne fii ocrotitor.
+Facem bucurosi altarul
+Ne- nchinam si Te slavim
+Si glorificam toti harul
+Care astazi il primim.
+Pune- n el puteri depline
+Sa stam tari langa Isus
+Ranile sa ne aline
+Cand poveri avem de dus.
+Poarta- ne Tu pe cararea
+Care urca catre cer
+Ne sfinteste azi umblarea
+Trup, suflet si carater.
+Scapa- ne de neputinta
+Indulceste- ne paharul
+Ne ajuta- n suferinta
+Cu puteri cat este harul.
+Si prin voia ta divina
+Da- ne Doamne sanatate
+Da- ne pace si lumina
+Clipe binecuvantate.
+Vrem cand ziua se termina
+Plini de har, increzatori
+Prin puterea Ta divina
+Noi sa fim biruitori.
+Ne primeste inchinarea
+Si ne tine langa Tine
+Slava, cinstea si onoarea
+Tie-n veci Ti se cuvine.`
+  },
+  {
+    titlu: `Te laud Salvatorul meu`,
+    categorie: `vindecare`,
+    text: `Te laud Salvatorul meu
+Tu m- ai trezit prin al Tau har
+Tu imi veghezi somnul mereu
+Si- mi dai cu drag viat- n dar.
+Esti langa mine ne- ncetat
+In suferinti, Tu- mi dai puteri
+Cand am cazut, m- ai ridicat
+De- am plans, Tu mi- ai dat mangaieri.
+Inorice clipa ma- ntaresti
+Ma porti in carul biruintei
+Noapte si zi ma sprijinesti
+Si- mi luminezi ichii credintei.
+Simt mana Ta si prind curaj
+Tu suferintei pui hotar
+Oricat de mare- i un necaz
+Cu mult mai mare- i al Tau har.
+Ma- m prins de bratul Tau mai mult
+Si Doamne, nu te voi lasa
+Vreau soapta- Ti dulce sa ascult;
+\\" Cu drag Eu te voi vindeca\\" .
+De Tine nu ma las, nu pot
+Tu esti al meu Mantuitor
+Esti Dumnezeul Sabaot
+Esti Marele Vindecator.
+Prin harul Tau in orice zi
+Eu pot sa fac un pas mai sus
+Speranta ca voi birui
+Am pus- o in al meu Isus.
+Numele Tau va triumfa
+Si harul Tau va fi slavit
+Caci Doamne eu sant fica Ta
+Te laud ca m- ai mantuit.
+As vrea sa strig acum sa cant
+Sa stie- ntregul Univers
+Cerul intreg si- n treg pamant
+Ca eu pe Tine te- am ales.
+Pe Tine Alfa vesnic Sfant
+Biruitor, Omega mortii
+Tu poti numai printr- un cuvant
+Spre sanatate sa- mi schimbi sortii.
+Cu Tine merg azi pe carare
+Increzatoare pe deplin
+Ca Tu- mi dai binecuvantare
+De- aceea eu inadorare
+Ma plec si Te slavesc. Amin.`
+  },
+  {
+    titlu: `Spre cer nalt ruga multumirii`,
+    categorie: `vindecare`,
+    text: `Spre cer nalt ruga multumirii
+Caci m- am trezit iar in lumina
+Si - acum in cantecul iubirii
+Slavesc minunea mantuirii.
+Isus mi- a daruit odihna
+Ii multumesc ca este bun
+Eu dorm si ma trezesc in tihna
+Findca nadejdea- n El mi- o pun.
+O noua zi , o cale noua
+Primesc de la Isus in dar
+Primesc ca o cereasca roua
+Din binecuvantatul har.
+In El mi- am pus toata speranta
+Cu El nadajduiesc si sper
+Ca ma voi bucura de viata
+Aici dar si odata- n cer.
+Te rog, cu bratul Tau ma tine
+Ca sa ma ridic din pat
+Vreau sa pasesc astazi cu Tine
+Caci numai Tu m- ai vindecat.
+Mi- ai dat in cer o mostenire
+Iertare de pacat mi- ai dat
+M- ai ocrotit n- a Ta iubire
+Si viata numai Tu mi- ai dat.
+Pe trupul meu intinde- o mana
+Si - atinge Tu unde ma doare
+In corpul meu sa nu ramana
+Nimic bolnav care ma doare.
+Da- mi azi Te rog Tu mantuire
+Dupa- ale tale sfinte vreri
+La trup, vreau Doamne izbavire
+De suferinte si dureri.
+Iti multumesc ca- mi dai putere
+Sa ma ridic , sa merg ,sa cant
+In mana Ta eu cu placere
+Azi ma predau Parinte sfant.`
+  },
+  {
+    titlu: `Vine Sabatul, dintr- o data`,
+    categorie: `vindecare`,
+    text: `Vine Sabatul, dintr- o data
+Ma simt deplin eliberat
+E ziua binecuvamtata
+De- Acela care m- a creat.
+Griji si poveri le las de- oparte
+Odihna sfanta e balsam
+In Sabat Dumnezeu impartea
+Din plin pace de Canaan.
+In suflet, inima si- n minte
+Primesc comorile ceresti
+Si nalt spre ceruri imnuri sfinte
+Uitand de cele pamantesti.
+Privesc edenica splendoare
+Si plin de bucurie cant
+E zi de sfanta vindecare
+Cea mai frumoasa pe pamant.
+Am adunat de- o saptamana
+Toate minunile de har
+Si fac din ele o cununa
+Ce Domnului o dau in dar.
+Ca un prinos de multumire
+Din izbaviri fac un altar
+Un monument de mantuire
+Peste al timpului hotar.
+Vine Sabatul, inchinarea
+O merita doar Dumnezeu
+Toata cinstirea adorarea
+Voi pune in cantecul meu.
+Mai las in urma- o saptamana
+Toata povara- n urma las
+Si binecuvantat de mana- i buna
+Il preamaresc la- acest popas.
+O Doamne sfinte, slava Tie
+In Sabat am ceresc balsam
+Ma- nchin cu- atata bucurie
+De parca sunt in Canaan.
+10`
+  },
+  {
+    titlu: `In linistea serii ce tainic coboara`,
+    categorie: `seară`,
+    text: `In linistea serii ce tainic coboara
+Spre cer gandul meu se nalta in zbor
+O pace cereasca ma inconjoara
+Si- n ruga imi pun al inimii dor.
+Mi- e dor de Isus, de casa cereasca
+Si vreau sa ma stiu de poveri liberat
+Astep ca Donnul sa ma primesca
+Acasa la El in cerescul palat.
+Acesta mi- e visul.si- l vreau implinit
+Isuse, peceta pe el pune acum
+Odihna da- mi Tu si- un somn linistit
+Ca- n zori sa pornesc iarasi la drum.
+Intinde- Ti dar mana si da- mi somn usor
+Da- mi pace divina iubire si har
+De dinineata in cant sa te- ador
+Cand impreuna venim la aktar.`
+  },
+  {
+    titlu: `Daca- as pune- acum pe cruce`,
+    categorie: `credință`,
+    text: `Daca- as pune- acum pe cruce
+Firea veche, prupriul eu
+Pasii sigur ma vor duce
+Unde vrea azi Dumnezeu.
+Daca straja diminetii
+Strajuieste gandul azi
+As duce speranta vietii
+Celor ce trec prin necaz.
+Daca sincer rugaciunea
+Ar purta un dor nespus
+De- a primi intelepciunea
+As trai ca si Isus.
+Daca sfanta alifie
+Pentru ochi eu as primi
+As sluji cu bucurie
+Caldicel nu as mai fi.
+Daca- as vrea viata sa- fie
+Consacrata pe deplin
+As primi Ploaia tarzie
+Si as fi un bun crestin.
+Daca dragostea cereasca
+La sarmani as duce- n dar
+Si i- as face sa zambeasca
+Eu as fi mai plin de har.
+Doamne stiu ca- a Ta- ndurare
+Mi- o acorzi iar iubitor
+Fa- ma in a Ta lucrare
+Sa fiu harnic, roditor.`
+  },
+  {
+    titlu: `Ma- m trezit de dimineata`,
+    categorie: `seară`,
+    text: `Ma- m trezit de dimineata
+Prin puterea lui Isus
+El mi- a dat iarasi speranta
+Si lumina mi- a adus.
+Bucuria mea e- n Domnul
+El este nadejdea mea
+Noaptea imi vegheaza somnul
+Ziua- mi da puterea Sa.
+Merg cu El in siguranta
+Prin puterea Lui traiesc
+El e sursa mea de viata
+Si de tot ce imi doresc.
+Cand ma plec in rugaciune
+El ma- nvaluie in har
+Zambetul pe fata- mi pune
+Pace- mi da fara hotar.
+Mana- ntinde cu- ndurare
+Si - mi arata bunatate
+Ma- nsoteste pe carare
+Si- mi aduce sanatate.
+M- am trezit si am putere
+Caci ma- ncred in El deplin
+Eu traiesc dupa- a Lui vrere
+Si doar Lui azi ma inchin.
+Doamne, vreau ca ziua toata
+Langa Tine sa pasesc
+Tine- mi inima curata
+Fata Ta sa o privesc.`
+  },
+  {
+    titlu: `Din dragoste Isus lucreaza`,
+    categorie: `vindecare`,
+    text: `Din dragoste Isus lucreaza
+Si face- n suflet cer senin
+Paharul zilnic El vegheaza
+De daruri sa va fie plin.
+Atat de mare- i multumirea
+Si- asa de bun e Dumnezeu
+Ii preamarim astazi iubirea
+Ca e cu voi zilnic mereu.
+Priviti nainte prin credinta
+Spre rasaritul luminos
+S- aveti un cant de biruinta
+Spre slava Domnului Hristos.
+Deja se vede sarbatoarea
+In cinstea Lui caci este bun
+Tainic lucreaza vindecarea
+Si e cu voi pe- al vietii drum.
+Spre slava Lui din incercare
+Va scoate mai puternici El
+Slaviti iubirea Lui cea mare
+Fiti credinciosi umili model.
+Incredere, curaj, speranta
+Si sanatate pe deplin
+Aveti prin El, El este viata
+Pace Ajutor. Amin.`
+  },
+  {
+    titlu: `Prin harul Tau vad cum rasare`,
+    categorie: `vindecare`,
+    text: `Prin harul Tau vad cum rasare
+Soarele cald stralucitor
+Tu- mi dai viata si suflare
+Balsam divin vindecator.
+Pri mila Ta primesc tarie
+Si ajutor la orice pas
+Tu- mi dai in suflet bucurie
+Si- mi pui recunostinta- n glas.
+Prin bunatatea Ta cea mare
+Eu imi ridic ochii spre cer
+Sa- ti cant cu drag azi o cantare
+In Tine ma incred si sper.
+Cu Tine merg in siguranta
+Tu esti Pastorul meu cel bun
+Oricand cu Tine am speranta
+Cand pasii pe carare pun.
+Tu esti lumina vietii mele
+Izvor de viata si puteri
+Tu - mi aperi sufletul de rele
+Si- mi dai intruna mangaeri.
+Cu Tine vreau in orice clipa
+Sa fiu, sa merg si sa lucrez
+Cu Tine nu am nici o frica
+Caci orice pas Tu mi- l veghez.
+Iti multumesc ca prin credinta
+Te simt alaturea de mine
+Te rog sa- mi dai azi biruinta
+Si- ajuta- ma sa merg cu Tine.`
+  },
+  {
+    titlu: `Mă-ncred în Domnul zi și noapte`,
+    categorie: `vindecare`,
+    text: `Mă-ncred în Domnul zi și noapte
+În bucurii și-n încercări
+Mă-ncred în El când am de toate
+În El mă-ncred și-n strâmtorări.
+El e la cârma vieții-ntruna
+N-am îndoieli și nu mă tem
+El poate potoli furtuna
+Și valurile când îl chem.
+Mă-ncred în El și-I dau onoare
+El e Mântuitorul meu
+El e cu mine-n încercare
+Și mă ajută-n ceasul greu.
+Nu mă-ndoiesc de-a Lui iubire
+Și-n suferință nu mă plâng
+Când norii vin cu-a lor umbrire
+Din harul Lui în suflet strâng.
+Privesc către nemărginire
+Speranța toată-n El o am
+Credința-n El i-a mea menire
+În drumul către Canaan.
+Cu El eu voi ajunge-acasă
+Prin lume trec ca peregrin
+Voi sta curând cu-ai mei la masă
+În Noul Ierusalim.
+M-ajută Doamne-n umilință
+Să mă predau azi pe deplin
+Să mă supun și prin credință
+Să împlinesc planul divin.`
+  },
+  {
+    titlu: `Se-arată zorii noaptea dispare`,
+    categorie: `seară`,
+    text: `Se-arată zorii noaptea dispare
+Cu Domnu-ncepem o nouă zi
+El ne trimite raza de soare
+Și ne conduce la ape vii.
+Din pâine vieți iarăși ne frânge
+Ne-ntinde masa îndurător
+Și-apoi sub aripi duios ne strânge
+Când bate vântul sau când e nor.
+Mergem pe cale în siguranță
+Cu el povara nu este grea
+Ne dă puteri zâmbet pe față
+Ne-nbogățește cu pacea Sa
+Ne-nviorează , ne dă speranță
+Pe mâni ne poartă când vin nevoi
+Avem bucurie și poftă de viață
+Mergem- nainte Domnu-i cu noi .
+Cu harul divin azi ne inundă
+Să fim plini de iubire și cânt
+Nu suntem singuri nici o secundă
+Tărie-avem din Duhul cel Sfânt.
+Slăvit sa fie sfântul Tău nume
+Tu ne dai viață putere si har
+Tot ce avem noi mai scump pe lume
+Este dragostea Ta fără hotar.`
+  },
+  {
+    titlu: `Prin harul Tau mergem- nainte`,
+    categorie: `vindecare`,
+    text: `Prin harul Tau mergem- nainte
+Prin mila Ta ne bucuram
+De viata bunule Parinte
+De- aceea noi Te laudam.
+Nu meritam a Ta- ndurare
+Dar ne- gatam de crucea Ta
+De- acolo binecuvantare
+Stim ca cu drag Tu ne vei da.
+Nadejdea noastra e in Tine
+In dragostea si harul Tau
+Te rog sub aripi Tu ne tine
+Si ne pazeste de- orce rau.
+De Tine ne- am legat pe viata
+Stiind ca Tu ne mantuiesti
+Seara si- n orice dimineata
+Har din belsug ne daruiesti.
+In Tine- avem toata credinta
+Tu ne esti scut ocrotitor
+Doar Tu ne vindeci suferinta
+Si- alungi din suflet orice nor.
+La Tine- acum in fapt de seara
+Venim cu- o singura dorinta
+Adu- ne- n suflet primavara
+Si- un cantec nou de biruinta.
+Tu poti poti opri oricand furtuna
+Poti marea vietii linisti
+Intinde- Ti Doamne - acuma mana
+Sub ea ca sa putem dormi.
+Si- n taina noptii cu- ndurare
+Ne modeleaza iar din lut
+Pana ce soarele rasare
+Sa piara tot ce a durut.
+Iti multumim ca ne dai voie
+Sa- ti spunem tot ce noi dorim
+De sanatate- avem nevoi
+Stim ca ne- o dai caci Te iubim
+De- aceea Te slavim in veci . Amin.`
+  },
+  {
+    titlu: `Incredere deplina- n Dumnezeu`,
+    categorie: `vindecare`,
+    text: `Incredere deplina- n Dumnezeu
+El are- un plan cu fiecare
+Speranta ancorata- n harul Sau
+Si- apoi in suflet consacrare.
+Si nu va fi vreodata in zadar
+Si nici degeaba o- ncercare
+Neprihanire El ofera- n dar
+Si sfanta binecuvantare.
+Ramai intotdeauna- ncrezator
+In planul lui de mantuire
+El este Marele Vindecator
+Care aduce izbavire.
+Acum sau poate- n viitor
+Vom intelege- a Lui lucrare
+Din ranile care ne dor
+El ne aduce vindecare.
+In suflet pacea lui divina
+Ne nalta din orice durere
+Ne umple fata de lumina
+Si - n incercari ne da putere.
+In mana Ta o Doamne sfinte
+Punem povara cu speranta
+Ca Tu esti Medic si Parinte
+Esti Calea, Adevarul, Viata.
+Cu - aceasta- ncredere deplina
+Spre Tine ne- ndreptam privirea
+Prin neguri Tu ne- duci lumina
+Si sanatate, mantuirea.`
+  },
+  {
+    titlu: `Un înger merge înaintea ta`,
+    categorie: `familie`,
+    text: `Un înger merge înaintea ta
+Să-ți netezească astăzi calea
+Isus este la dreapta ta
+Ca să lucreze vindecarea.
+Fii veselă în El și spune:
+\\"Te laud că și azi am har\\"
+Credința ta fă să răsune
+S-ajungă sus în Sanctuar.
+Un nor pe cer dacă apare
+Este sa-ți facă umbră doar
+Isus e-n nor El e și-n soare
+E curcubeul tău de har.
+Cu fața veselă, senină
+Credinței dăi descătușare
+Cupa de har îți este plină
+Isus lucrează vindecare.
+Pe medici fă-i astăzi să creadă
+Că ești cu Domnul pe cărare
+Să simtă clar fără tăgadă
+Că tu ai binecuvântare.
+Nu te lasa pradă-ntristării
+Tu ești minunea-ntruchipată
+Prin însăși harul procreării
+Tu ești o mamă-adevărată.
+De o minune, iar ai parte
+Puternică și sănătoasă
+Să duci copiii mai departe
+Cu mâna ta-ncerească casă.
+Zâmbește dar, crede și cântă
+De crezi mai mult, mai mult primești
+Pe culmi de cer astăzi te-avântă
+Prin Domnul te-nsănătoșești.`
+  },
+  {
+    titlu: `Dragii mei, stiu ce greu e cand te doare`,
+    categorie: `familie`,
+    text: `Dragii mei, stiu ce greu e cand te doare
+Stiu cat de scumpa este- o alinare.
+Mai stiu ca Domnul poate cu- ndurare
+Cu- n curcubeu ceresc sa va - nconjoare .
+El care- a potolit pe lac furtuna
+Si- a dat orbului Bartimeu vedere,
+El poate peste voi sa- ntinda mana
+Poate sa vindece orice durere.
+Poate sa va descopere o cale
+Stiti; Siloam Iordan, sau poate tina
+El sigur poate din a mortii vale
+Sa va inalte pe culmi de lumina.
+Copiii s- aiba mai departe mama
+Voi ca parinti sa- i cresteti impreuna
+Isus poate sa transforme- o drama
+El poate peste rani balsam sa puna.
+Azi doua zile mari ne stau in fata
+Sunt zile de smerita implorare
+Maine la Cocorasti de diminiata
+Duminica la voi in prosternare.
+Intai si- ntai ne cerem toti iertare
+Puterea nu- i la noi , doar El o are.
+Dar sa putem sa cerem vindecare
+Vrem de pacat deplin eliberare.
+Apoi vointei Lui in umilinta
+Toti ne supunem fara sovaire
+Primim ce ne da Domnul prin credinta,
+Statornici orice- ar fi, spre mantuire.
+Un singur lucru eu doresc fierbinte;
+Puterea Duhului cel Sfant sa vie.
+Prezenta lui in suflet si in minte
+S- aduca pace sfanta- n bogatie.
+Cu noi puteri de viata si credinta,
+Cu ceru- n suflet si Isus cu voi,
+Sa mergeti cj Hristos la biruinta
+Fara dureri, necazuri si nevoi.
+O Doamne, Tu Cel proslavit si mare
+Din indurarea Ta, fa o mantie
+Si pe Olivia pune- o pentru vindecare
+A Ta sa fie slava pe vecie.`
+  },
+  {
+    titlu: `Edenic popas, odihna cereasca`,
+    categorie: `familie`,
+    text: `Edenic popas, odihna cereasca
+Zi plina de pace divina si har
+La toti Domnul azi vrea sa daruiasca
+Lumina, iubire si viata in dar.
+Cu drag Dumnezeu cu brate deschise
+Imparte- ndurarea si dragostea Lui
+Si mantuirea, toate promise
+Cand vii in credinta si pasul ii spui.
+Grija in Sabat indata dispare
+Cand stii ca Isus odihna aduce
+Sub aripa Lui speranta rasare
+Cu mantuirea ce vine din cruce.
+Edenic popas, Isuse coboara
+La cei ce asteapta a Ta indurare
+La cei ce doresc ca sfanta comoara
+La tdup si suflet acum vindecare
+Atinge pieptul cu mana Ta buna
+Spinarea le- atinge cu har minunat
+Si vocea Ta dulce azi sa le spuba:
+\\" Ridica- te, umbla e zi de Sabat\\".
+Atata dorinta siasteptare
+Soeranta si ruga, dor nealinat
+\\" Te scoala si umbla, e sarbatoare\\"
+Spune- i o Doamne in zi de Sabat.
+Coboara in suflet cu mantuirea
+Sa simta puterea de viata in dar
+Sa aiba- n credinta- n priviri rasplatirea
+Sa piara din trup al durerii calvar.
+Da- i zambet pe fata, putere de sus
+Da- i pace odihna,un dor alinat
+Sa cante salvarea acum lui Isus
+Ca mama- mplinita in zi de Sabat.`
+  },
+  {
+    titlu: `Domnul e bun`,
+    categorie: `familie`,
+    text: `Domnul e bun
+Isus mi - a fost mereu lumina
+Prin indurarea Lui traiesc
+In viata dragostea- i divina
+N- a contenit sa ma sustina privesc spre cer si- I multumesc.
+In casa mea fara- ncetare
+A pus doar bogatii de har
+A pus in orice incercare
+Mereu o binecuvantare
+Iubirea Lui n- are hotar.
+Citind in cronicele mele
+Doar izbaviri am intalnit
+Au fost si- or mai fi zile grele
+Dar nu trec singura prin ele
+Caci El mereu m- a insotit.
+In incercari mi- a dat tarie
+Cand am cazut m, a ridicat
+N- a fost o zi ca sa nu fie
+Din partea lui o alifie
+Un leac cars m- a alinat.
+Ca Avraam cate odata
+In noapte catre er ptivesc
+Si admirand bolta- nstelata
+Parca vad fata lui de Tata
+Ma- nviorez si ma- ntaresc.
+Am o familie minunata
+In ea si pentru ea traiesc
+O pretuiesc ca niciodata
+\\" Comoara mda adevarata\\"
+Din suflet azi Ii multumesc.
+Timpul alearga- n graba mare
+Si anii trec parca in zbor
+Privesc cu gandurile- n zare
+Copiii mei, pe fiecare
+Cum cresc langa Mantuitor.
+Am adunat cu Gigi- n casa
+Toate- amintirile- n album
+Le admiram sezand la masa
+Ca prajitura delicioasa
+Si spunem: Domnul a fost bun.
+Cu- acelasi dor si bucurie
+Astept pe- al meu Mantuitor
+Vad dincolo de pandemie
+Vad o cereasca- mparatid
+Si pe Hristos venind pe nor.
+Pana atunci increzatoare
+Ca la Iaboc eu dtrig cu dor
+Dupa cereasca indurare
+Si haru- I binevojtor.
+M- am prins de bratul lui cel tare
+O Doamne- asculta ruga mea
+Te rog din suflet cu ardoare
+Alunga sufefinta grea.
+Sa simt atingerea divina
+Cu bratul Tau vindecator
+Trimitd- o raza de lumina
+Te rog m- ajuta, Te implor.
+Astept apoi in taina serii
+Acea atingere divina
+Ce sterge lacrima durerii
+Si- mi umple trupul de lumina.`
+  },
+  {
+    titlu: `Cand soarele pe cer coboara`,
+    categorie: `vindecare`,
+    text: `Cand soarele pe cer coboara
+Si linistea- nserarii vine
+Cand pacea lin te inconjoara
+Isus iti spune, sut cu tine.
+Ti- aduc cereasca adiere
+Ca sufletul sa iti aline
+Pace balsam si mangaiere
+Si- ti spun din nou: Eu sunt cu tine .
+In taina noptii ce se lasa
+Cand linistita iti faci somnul
+Sa stii, prezent la tine- n casa
+E Creatorul tau, e Domnul.
+Un inger somnul iti vegheaza
+Sa uiti dureri,griji si nevoi
+Isus in corpul tau lucreaza
+Sa faca mii celule noi.
+In taina noptii cu- ndurare
+El innoieste- n corpul tau
+Celule pentru vindecare
+Si- arunca- afara ce rau.
+Isus, atat, doar El ramane
+La capataiul tau in somn
+Lucreaza sa fii pentru maine
+Regenerat de- al vietii Domn.`
+  },
+  {
+    titlu: `Eu sunt cu tine. Nu te teme`,
+    categorie: `vindecare`,
+    text: `Eu sunt cu tine. Nu te teme
+Nu te uita cu- ngrijorare
+Te ocrotesc in orice vreme
+Cu dreapta Mea biruitoare.
+Eu te iubesc, iti dau putere
+Te sprijinesc fara- ncetare
+Iti dau sperants, mangaiere
+Si ajutor in incercare.
+Te- ncrede- n Mine cu tarie
+Caci Eu sunt Dumnezeul tau
+Eu har divin in bogatie
+Iti dau cu drag cand ti- este greu.
+Din vesnicii sunt Creatorul
+Cu dragoste te insotesc
+De binecuvantari ulciorul
+Iti umplu findca te iubesc.
+Te nalta si- astazi in credinta
+Spre cer ts- avanta cu mult dor
+Azi este zi de biruinta
+Isus e- al tsu Mantuitor.
+De dimineata iti sopteste
+Eu sunt cu tine, nu te las
+Dragostea lui te intareste
+Iti da phteri la orice pas.
+Nu te uita cu- ngrijorare
+Vei trece- al suferintei prag
+In trupul tau El vindecare
+Lucreaza cu atata drag.
+Eu sunt cu tine- ti spune iara
+Te sprijinesc fara- ncetare
+De dimineata pana- n seara
+Prin har tu esti biruitoare.`
+  },
+];
+
+/* ---------------- Randare ---------------- */
+const indexEl = document.getElementById('index');
+const filtersEl = document.getElementById('filters');
+const overlay = document.getElementById('overlay');
+const sheetTitle = document.getElementById('sheetTitle');
+const sheetTag = document.getElementById('sheetTag');
+const sheetText = document.getElementById('sheetText');
+const closeBtn = document.getElementById('closeBtn');
+
+const maxLines = Math.max(...poezii.map(p => p.text.split('\n').length));
+
+function renderFilters(){
+  const categorii = ['toate', ...new Set(poezii.map(p => p.categorie))];
+  filtersEl.innerHTML = '';
+  categorii.forEach((cat, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'filter-btn' + (i === 0 ? ' active' : '');
+    btn.textContent = cat;
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderIndex(cat === 'toate' ? null : cat);
+    });
+    filtersEl.appendChild(btn);
+  });
+}
+
+function renderIndex(filtru){
+  indexEl.innerHTML = '';
+  poezii
+    .filter(p => !filtru || p.categorie === filtru)
+    .forEach(p => {
+      const lines = p.text.split('\n').length;
+      const heightPct = Math.max(30, (lines / maxLines) * 100);
+
+      const row = document.createElement('div');
+      row.className = 'poem-row';
+      row.innerHTML = `
+        <span class="breath" style="height:${heightPct}%"></span>
+        <div class="row-main">
+          <div class="titlu">${p.titlu}</div>
+          <div class="meta">${lines} versuri</div>
+        </div>
+        <span class="row-tag">${p.categorie}</span>
+      `;
+      row.addEventListener('click', () => openPoem(p));
+      indexEl.appendChild(row);
+    });
+}
+
+function openPoem(p){
+  sheetTitle.textContent = p.titlu;
+  sheetTag.textContent = p.categorie;
+  sheetText.textContent = p.text;
+  overlay.classList.add('open');
+}
+function closePoem(){
+  overlay.classList.remove('open');
+}
+closeBtn.addEventListener('click', closePoem);
+overlay.addEventListener('click', e => { if(e.target === overlay) closePoem(); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape') closePoem(); });
+
+renderFilters();
+renderIndex(null);
+</script>
+
+</body>
+</html>
